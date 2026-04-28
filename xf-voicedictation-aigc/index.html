@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>讯飞语音听写示例</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 40px;
+        max-width: 600px;
+        width: 100%;
+      }
+      h1 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 30px;
+        font-size: 28px;
+      }
+      .config-section {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 30px;
+      }
+      .config-section h3 {
+        color: #555;
+        margin-bottom: 15px;
+        font-size: 16px;
+      }
+      .config-group {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 12px;
+      }
+      .config-group label {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 5px;
+      }
+      .config-group input {
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: border-color 0.3s;
+      }
+      .config-group input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+      .btn-group {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 30px;
+      }
+      button {
+        flex: 1;
+        padding: 15px 30px;
+        border: none;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+      .btn-start {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+      .btn-start:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+      }
+      .btn-stop {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+      }
+      .btn-stop:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none !important;
+      }
+      .status-section {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+      .status-badge {
+        display: inline-block;
+        padding: 8px 20px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .status-undefined, .status-closed {
+        background: #e9ecef;
+        color: #6c757d;
+      }
+      .status-connecting {
+        background: #fff3cd;
+        color: #856404;
+      }
+      .status-open {
+        background: #d4edda;
+        color: #155724;
+      }
+      .status-closing {
+        background: #f8d7da;
+        color: #721c24;
+      }
+      .result-section {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 20px;
+      }
+      .result-section h3 {
+        color: #555;
+        margin-bottom: 15px;
+        font-size: 16px;
+      }
+      .result-text {
+        min-height: 100px;
+        padding: 15px;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 16px;
+        line-height: 1.6;
+        color: #333;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      .result-text:empty::before {
+        content: '识别结果将显示在这里...';
+        color: #999;
+      }
+      .tips {
+        margin-top: 20px;
+        padding: 15px;
+        background: #e7f3ff;
+        border-left: 4px solid #2196F3;
+        border-radius: 0 8px 8px 0;
+        font-size: 14px;
+        color: #1976D2;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🎤 语音听写</h1>
+      
+      <div class="config-section">
+        <h3>配置参数</h3>
+        <div class="config-group">
+          <label for="appId">APPID</label>
+          <input type="text" id="appId" placeholder="请输入APPID" />
+        </div>
+        <div class="config-group">
+          <label for="apiKey">API_KEY</label>
+          <input type="text" id="apiKey" placeholder="请输入API_KEY" />
+        </div>
+        <div class="config-group">
+          <label for="apiSecret">API_SECRET</label>
+          <input type="text" id="apiSecret" placeholder="请输入API_SECRET" />
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn-start" id="btnStart">开始录音</button>
+        <button class="btn-stop" id="btnStop" disabled>停止录音</button>
+      </div>
+
+      <div class="status-section">
+        <span class="status-badge status-undefined" id="statusBadge">未开始</span>
+      </div>
+
+      <div class="result-section">
+        <h3>识别结果</h3>
+        <div class="result-text" id="resultText"></div>
+      </div>
+
+      <div class="tips">
+        <strong>提示：</strong>请先在上方输入讯飞开放平台的APPID、API_KEY和API_SECRET。浏览器需要在localhost、127.0.0.1或HTTPS环境下才能正常使用麦克风。
+      </div>
+    </div>
+
+    <script src="./iat-js-demo/example/crypto-js.js"></script>
+    <script src="./iat-js-demo/dist/index.umd.js"></script>
+    <script src="./util/speech-recognition.js"></script>
+
+    <script>
+      const appIdInput = document.getElementById('appId');
+      const apiKeyInput = document.getElementById('apiKey');
+      const apiSecretInput = document.getElementById('apiSecret');
+      const btnStart = document.getElementById('btnStart');
+      const btnStop = document.getElementById('btnStop');
+      const statusBadge = document.getElementById('statusBadge');
+      const resultText = document.getElementById('resultText');
+
+      let speechRecognition = null;
+
+      const initSpeechRecognition = () => {
+        if (speechRecognition) {
+          speechRecognition.close();
+        }
+
+        speechRecognition = new SpeechRecognition({
+          appId: appIdInput.value,
+          apiKey: apiKeyInput.value,
+          apiSecret: apiSecretInput.value,
+          processorPath: './iat-js-demo/dist',
+          onResult: (result) => {
+            resultText.textContent = result.text;
+          },
+          onError: (error) => {
+            alert('识别错误: ' + error.message);
+            console.error(error);
+          },
+          onStatusChange: (status) => {
+            updateStatus(status);
+          }
+        });
+      };
+
+      const updateStatus = (status) => {
+        statusBadge.textContent = {
+          'UNDEFINED': '未开始',
+          'CONNECTING': '连接中...',
+          'OPEN': '录音中...',
+          'CLOSING': '关闭中...',
+          'CLOSED': '已关闭'
+        }[status] || status;
+
+        statusBadge.className = `status-badge status-${status.toLowerCase()}`;
+
+        btnStart.disabled = status === 'CONNECTING' || status === 'OPEN';
+        btnStop.disabled = status !== 'OPEN';
+      };
+
+      btnStart.addEventListener('click', () => {
+        if (!appIdInput.value || !apiKeyInput.value || !apiSecretInput.value) {
+          alert('请先填写APPID、API_KEY和API_SECRET');
+          return;
+        }
+        resultText.textContent = '';
+        initSpeechRecognition();
+        speechRecognition.start();
+      });
+
+      btnStop.addEventListener('click', () => {
+        if (speechRecognition) {
+          speechRecognition.stop();
+        }
+      });
+    </script>
+  </body>
+</html>
